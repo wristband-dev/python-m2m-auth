@@ -1,0 +1,115 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wristband-python-m2m-auth"
+version = "0.1.0"
+description = "SDK for integrating your Python application with Wristband for machine-to-machine (M2M) authentication. Handles token acquisition and caching."
+readme = "README_PYPI.md"
+license = "MIT"
+authors = [
+    {name = "Wristband", email = "support@wristband.dev"},
+]
+requires-python = ">=3.10"
+dependencies = [
+    "httpx>=0.24.0",
+]
+keywords = [
+    "api",
+    "auth",
+    "authentication",
+    "authorization",
+    "m2m",
+    "machine-to-machine",
+    "multi-tenant",
+    "multi-tenancy",
+    "oauth",
+    "oauth2",
+    "oidc",
+    "sdk",
+    "secure",
+    "security",
+    "wristband",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Security",
+    "Development Status :: 4 - Beta",
+]
+
+[project.optional-dependencies]
+dev = [
+    "setuptools>=61",
+    "pytest>=8.2.0,<9.0.0",
+    "pytest-cov>=5.0.0,<6.0.0",
+    "pytest-httpx>=0.21.0",
+    "pytest-asyncio>=0.21.0",
+    "mypy>=1.10.0",
+    "flake8>=6.0.0,<7.0.0",
+    "flake8-pyproject>=1.2.0",
+    "pip-audit>=2.0.0",
+    "bandit>=1.7.0",
+    "build>=0.10.0",
+    "twine>=4.0.0",
+    "black>=23.0.0",
+    "isort>=5.12.0",
+]
+
+[project.urls]
+"Homepage" = "https://wristband.dev"
+"Repository" = "https://github.com/wristband-dev/python-m2m-auth"
+"Documentation" = "https://docs.wristband.dev"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-dir]
+"" = "src"
+
+[tool.setuptools.package-data]
+"wristband" = ["py.typed"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+minversion = "8.0"
+addopts = "-ra -q --strict-markers --strict-config"
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.flake8]
+max-line-length = 120
+extend-ignore = ["E203", "W503"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+exclude = ["tests/"]
+
+[tool.black]
+line-length = 120
+target-version = ['py310']
+
+[tool.isort]
+profile = "black"
+line_length = 120
+
+[tool.coverage.run]
+source = ["src"]
+omit = [
+    "*/.venv/*",
+    "*/venv/*",
+    "*/.tox/*",
+    "*/__pycache__/*",
+    "tests/*",
+]
