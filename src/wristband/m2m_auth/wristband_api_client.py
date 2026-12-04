@@ -3,11 +3,11 @@
 import base64
 from typing import Any
 
-import httpx
+import httpx2
 
 from .models import TokenResponse, WristbandM2MAuthConfig
 
-_TOKEN_PATH = "/api/v1/oauth2/token"  # nosec B105 - URL path, not a password
+_TOKEN_PATH = "/api/v1/oauth2/token"  # nosec B105  # URL path, not a password
 _DEFAULT_TIMEOUT = 30
 _CLIENT_CREDENTIALS_DATA = {"grant_type": "client_credentials"}
 
@@ -34,7 +34,7 @@ class WristbandApiClient:
     """Synchronous HTTP client for the Wristband token endpoint."""
 
     def __init__(self, config: WristbandM2MAuthConfig) -> None:
-        self._client = httpx.Client(
+        self._client = httpx2.Client(
             base_url=_build_base_url(config),
             headers={
                 "Authorization": _build_auth_header(config),
@@ -63,7 +63,7 @@ class AsyncWristbandApiClient:
     """Asynchronous HTTP client for the Wristband token endpoint."""
 
     def __init__(self, config: WristbandM2MAuthConfig) -> None:
-        self._client = httpx.AsyncClient(
+        self._client = httpx2.AsyncClient(
             base_url=_build_base_url(config),
             headers={
                 "Authorization": _build_auth_header(config),

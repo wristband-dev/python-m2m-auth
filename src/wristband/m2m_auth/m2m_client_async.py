@@ -5,7 +5,7 @@ import logging
 import time
 from typing import Any
 
-import httpx
+import httpx2
 
 from .models import WristbandM2MAuthConfig
 from .wristband_api_client import AsyncWristbandApiClient
@@ -13,7 +13,8 @@ from .wristband_api_client import AsyncWristbandApiClient
 logger = logging.getLogger(__name__)
 
 _MAX_REFRESH_ATTEMPTS = 3
-_RETRY_DELAY_SECONDS = 0.1
+_RETRY_DELAY_SECONDS = 0.1  # 100 milliseconds before the first retry
+_RETRY_DELAY_MULTIPLIER = 2  # Each retry waits twice as long as the one before
 _FALLBACK_EXPIRATION_BUFFER_SECONDS = 60
 
 
@@ -61,15 +62,17 @@ class AsyncWristbandM2MAuthClient:
             A valid Bearer access token string.
 
         Raises:
-            httpx.HTTPStatusError: If the token request fails with a non-retryable error.
-            httpx.RequestError: If a network-level error occurs and all retries are exhausted.
+            httpx2.HTTPStatusError: If the token request fails with a 4xx error, or with a 5xx error
+                after all attempts are exhausted.
+            httpx2.RequestError: If a network-level error occurs (e.g. a connection failure or timeout)
+                and all attempts are exhausted.
         """
         await self._refresh_token()
         return self._cached_token
 
     def clear_token(self) -> None:
         """Clear the cached access token, forcing the next call to fetch a fresh one."""
-        self._cached_token = ""  # nosec B105 - empty string to clear cache, not a password
+        self._cached_token = ""  # nosec B105  # empty string to clear cache, not a password
         self._token_expiration = 0.0
 
     async def __aenter__(self) -> "AsyncWristbandM2MAuthClient":
@@ -106,6 +109,7 @@ class AsyncWristbandM2MAuthClient:
                 return
 
             last_exc: Exception | None = None
+            delay_seconds = _RETRY_DELAY_SECONDS
 
             for attempt in range(1, _MAX_REFRESH_ATTEMPTS + 1):
                 try:
@@ -121,17 +125,19 @@ class AsyncWristbandM2MAuthClient:
                     self._cached_token = token_response.access_token
                     return
 
-                except httpx.HTTPStatusError as exc:
-                    # Only retry on 5xx server errors
-                    if exc.response.status_code >= 500:
-                        last_exc = exc
-                        if attempt < _MAX_REFRESH_ATTEMPTS:
-                            await asyncio.sleep(_RETRY_DELAY_SECONDS)
-                        continue
-                    raise
+                except httpx2.HTTPStatusError as exc:
+                    # Retry 5xx server errors. 4xx errors can't be fixed by a retry, so raise right away.
+                    if exc.response.status_code < 500:
+                        raise
+                    last_exc = exc
 
-                except Exception:
-                    raise
+                except httpx2.RequestError as exc:
+                    # Retry network-level errors (e.g. connection failures and timeouts).
+                    last_exc = exc
+
+                if attempt < _MAX_REFRESH_ATTEMPTS:
+                    await asyncio.sleep(delay_seconds)
+                    delay_seconds *= _RETRY_DELAY_MULTIPLIER
 
             # All retries exhausted
             if last_exc is not None:

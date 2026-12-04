@@ -4,7 +4,7 @@ import threading
 import time
 from unittest.mock import MagicMock, patch
 
-import httpx
+import httpx2
 import pytest
 
 from wristband.m2m_auth import WristbandM2MAuthClient, WristbandM2MAuthConfig
@@ -185,7 +185,7 @@ def test_expiration_buffer_equals_expires_in_uses_fallback(config: WristbandM2MA
 
 
 def test_retries_on_5xx_then_succeeds(config: WristbandM2MAuthConfig, mock_token_response: TokenResponse) -> None:
-    server_error = httpx.HTTPStatusError(
+    server_error = httpx2.HTTPStatusError(
         "500",
         request=MagicMock(),
         response=MagicMock(status_code=500),
@@ -204,7 +204,7 @@ def test_retries_on_5xx_then_succeeds(config: WristbandM2MAuthConfig, mock_token
 
 
 def test_raises_after_max_retries_on_5xx(config: WristbandM2MAuthConfig) -> None:
-    server_error = httpx.HTTPStatusError(
+    server_error = httpx2.HTTPStatusError(
         "500",
         request=MagicMock(),
         response=MagicMock(status_code=500),
@@ -216,14 +216,14 @@ def test_raises_after_max_retries_on_5xx(config: WristbandM2MAuthConfig) -> None
             instance.get_m2m_token.side_effect = server_error
 
             with WristbandM2MAuthClient(config) as client:
-                with pytest.raises(httpx.HTTPStatusError):
+                with pytest.raises(httpx2.HTTPStatusError):
                     client.get_token()
 
                 assert instance.get_m2m_token.call_count == 3
 
 
 def test_no_retry_on_4xx(config: WristbandM2MAuthConfig) -> None:
-    client_error = httpx.HTTPStatusError(
+    client_error = httpx2.HTTPStatusError(
         "401",
         request=MagicMock(),
         response=MagicMock(status_code=401),
@@ -234,7 +234,7 @@ def test_no_retry_on_4xx(config: WristbandM2MAuthConfig) -> None:
         instance.get_m2m_token.side_effect = client_error
 
         with WristbandM2MAuthClient(config) as client:
-            with pytest.raises(httpx.HTTPStatusError):
+            with pytest.raises(httpx2.HTTPStatusError):
                 client.get_token()
 
             assert instance.get_m2m_token.call_count == 1
@@ -255,7 +255,7 @@ def test_non_httpx_exception_raised_immediately(config: WristbandM2MAuthConfig) 
 
 def test_sleep_called_between_5xx_retries(config: WristbandM2MAuthConfig, mock_token_response: TokenResponse) -> None:
     """time.sleep should be called between retry attempts, but not after the last one."""
-    server_error = httpx.HTTPStatusError(
+    server_error = httpx2.HTTPStatusError(
         "500",
         request=MagicMock(),
         response=MagicMock(status_code=500),
@@ -269,8 +269,43 @@ def test_sleep_called_between_5xx_retries(config: WristbandM2MAuthConfig, mock_t
             with WristbandM2MAuthClient(config) as client:
                 client.get_token()
 
-            # Two failures → two sleeps before the third succeeding attempt
-            assert mock_sleep.call_count == 2
+            # Two failures → two sleeps before the third succeeding attempt, doubling from 100ms
+            assert [c.args[0] for c in mock_sleep.call_args_list] == [0.1, 0.2]
+
+
+def test_retries_on_network_error_then_succeeds(
+    config: WristbandM2MAuthConfig, mock_token_response: TokenResponse
+) -> None:
+    """Network-level errors (e.g. connection failures and timeouts) should be retried."""
+    with patch("wristband.m2m_auth.m2m_client.WristbandApiClient") as MockApiClient:
+        with patch("wristband.m2m_auth.m2m_client.time.sleep") as mock_sleep:
+            instance = MockApiClient.return_value
+            instance.get_m2m_token.side_effect = [
+                httpx2.ConnectError("connection failed"),
+                httpx2.ReadTimeout("timed out"),
+                mock_token_response,
+            ]
+
+            with WristbandM2MAuthClient(config) as client:
+                token = client.get_token()
+
+                assert token == "test-access-token"
+                assert instance.get_m2m_token.call_count == 3
+                assert [c.args[0] for c in mock_sleep.call_args_list] == [0.1, 0.2]
+
+
+def test_raises_after_max_retries_on_network_error(config: WristbandM2MAuthConfig) -> None:
+    with patch("wristband.m2m_auth.m2m_client.WristbandApiClient") as MockApiClient:
+        with patch("wristband.m2m_auth.m2m_client.time.sleep") as mock_sleep:
+            instance = MockApiClient.return_value
+            instance.get_m2m_token.side_effect = httpx2.ConnectError("connection failed")
+
+            with WristbandM2MAuthClient(config) as client:
+                with pytest.raises(httpx2.ConnectError):
+                    client.get_token()
+
+                assert instance.get_m2m_token.call_count == 3
+                assert [c.args[0] for c in mock_sleep.call_args_list] == [0.1, 0.2]
 
 
 # ---------------------------------------------------------------------------

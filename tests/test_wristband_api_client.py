@@ -3,7 +3,7 @@
 import base64
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import httpx
+import httpx2
 import pytest
 
 from wristband.m2m_auth.models import TokenResponse, WristbandM2MAuthConfig
@@ -113,7 +113,7 @@ def test_sync_client_get_m2m_token_success(config: WristbandM2MAuthConfig) -> No
     mock_response.json.return_value = {"access_token": "my-token", "expires_in": 3600}
     mock_response.raise_for_status = MagicMock()
 
-    with patch("wristband.m2m_auth.wristband_api_client.httpx.Client") as MockClient:
+    with patch("wristband.m2m_auth.wristband_api_client.httpx2.Client") as MockClient:
         MockClient.return_value.__enter__ = MagicMock(return_value=MockClient.return_value)
         MockClient.return_value.__exit__ = MagicMock(return_value=False)
         MockClient.return_value.post.return_value = mock_response
@@ -127,29 +127,29 @@ def test_sync_client_get_m2m_token_success(config: WristbandM2MAuthConfig) -> No
 
 def test_sync_client_raises_on_4xx(config: WristbandM2MAuthConfig) -> None:
     mock_response = MagicMock()
-    mock_response.raise_for_status.side_effect = httpx.HTTPStatusError(
+    mock_response.raise_for_status.side_effect = httpx2.HTTPStatusError(
         "401", request=MagicMock(), response=MagicMock(status_code=401)
     )
 
-    with patch("wristband.m2m_auth.wristband_api_client.httpx.Client") as MockClient:
+    with patch("wristband.m2m_auth.wristband_api_client.httpx2.Client") as MockClient:
         MockClient.return_value.post.return_value = mock_response
 
         client = WristbandApiClient(config)
-        with pytest.raises(httpx.HTTPStatusError):
+        with pytest.raises(httpx2.HTTPStatusError):
             client.get_m2m_token()
 
 
 def test_sync_client_raises_on_5xx(config: WristbandM2MAuthConfig) -> None:
     mock_response = MagicMock()
-    mock_response.raise_for_status.side_effect = httpx.HTTPStatusError(
+    mock_response.raise_for_status.side_effect = httpx2.HTTPStatusError(
         "500", request=MagicMock(), response=MagicMock(status_code=500)
     )
 
-    with patch("wristband.m2m_auth.wristband_api_client.httpx.Client") as MockClient:
+    with patch("wristband.m2m_auth.wristband_api_client.httpx2.Client") as MockClient:
         MockClient.return_value.post.return_value = mock_response
 
         client = WristbandApiClient(config)
-        with pytest.raises(httpx.HTTPStatusError):
+        with pytest.raises(httpx2.HTTPStatusError):
             client.get_m2m_token()
 
 
@@ -158,7 +158,7 @@ def test_sync_client_posts_to_correct_path(config: WristbandM2MAuthConfig) -> No
     mock_response.json.return_value = {"access_token": "my-token", "expires_in": 3600}
     mock_response.raise_for_status = MagicMock()
 
-    with patch("wristband.m2m_auth.wristband_api_client.httpx.Client") as MockClient:
+    with patch("wristband.m2m_auth.wristband_api_client.httpx2.Client") as MockClient:
         MockClient.return_value.post.return_value = mock_response
 
         client = WristbandApiClient(config)
@@ -175,7 +175,7 @@ def test_sync_client_posts_to_correct_path(config: WristbandM2MAuthConfig) -> No
 
 
 def test_sync_client_close(config: WristbandM2MAuthConfig) -> None:
-    with patch("wristband.m2m_auth.wristband_api_client.httpx.Client") as MockClient:
+    with patch("wristband.m2m_auth.wristband_api_client.httpx2.Client") as MockClient:
         client = WristbandApiClient(config)
         client.close()
         MockClient.return_value.close.assert_called_once()
@@ -186,7 +186,7 @@ def test_sync_client_context_manager(config: WristbandM2MAuthConfig) -> None:
     mock_response.json.return_value = {"access_token": "my-token", "expires_in": 3600}
     mock_response.raise_for_status = MagicMock()
 
-    with patch("wristband.m2m_auth.wristband_api_client.httpx.Client") as MockClient:
+    with patch("wristband.m2m_auth.wristband_api_client.httpx2.Client") as MockClient:
         MockClient.return_value.post.return_value = mock_response
 
         with WristbandApiClient(config) as client:
@@ -207,7 +207,7 @@ async def test_async_client_get_m2m_token_success(config: WristbandM2MAuthConfig
     mock_response.json.return_value = {"access_token": "my-token", "expires_in": 3600}
     mock_response.raise_for_status = MagicMock()
 
-    with patch("wristband.m2m_auth.wristband_api_client.httpx.AsyncClient") as MockClient:
+    with patch("wristband.m2m_auth.wristband_api_client.httpx2.AsyncClient") as MockClient:
         MockClient.return_value.post = AsyncMock(return_value=mock_response)
         MockClient.return_value.aclose = AsyncMock()
 
@@ -221,32 +221,32 @@ async def test_async_client_get_m2m_token_success(config: WristbandM2MAuthConfig
 @pytest.mark.asyncio
 async def test_async_client_raises_on_4xx(config: WristbandM2MAuthConfig) -> None:
     mock_response = MagicMock()
-    mock_response.raise_for_status.side_effect = httpx.HTTPStatusError(
+    mock_response.raise_for_status.side_effect = httpx2.HTTPStatusError(
         "401", request=MagicMock(), response=MagicMock(status_code=401)
     )
 
-    with patch("wristband.m2m_auth.wristband_api_client.httpx.AsyncClient") as MockClient:
+    with patch("wristband.m2m_auth.wristband_api_client.httpx2.AsyncClient") as MockClient:
         MockClient.return_value.post = AsyncMock(return_value=mock_response)
         MockClient.return_value.aclose = AsyncMock()
 
         client = AsyncWristbandApiClient(config)
-        with pytest.raises(httpx.HTTPStatusError):
+        with pytest.raises(httpx2.HTTPStatusError):
             await client.get_m2m_token()
 
 
 @pytest.mark.asyncio
 async def test_async_client_raises_on_5xx(config: WristbandM2MAuthConfig) -> None:
     mock_response = MagicMock()
-    mock_response.raise_for_status.side_effect = httpx.HTTPStatusError(
+    mock_response.raise_for_status.side_effect = httpx2.HTTPStatusError(
         "500", request=MagicMock(), response=MagicMock(status_code=500)
     )
 
-    with patch("wristband.m2m_auth.wristband_api_client.httpx.AsyncClient") as MockClient:
+    with patch("wristband.m2m_auth.wristband_api_client.httpx2.AsyncClient") as MockClient:
         MockClient.return_value.post = AsyncMock(return_value=mock_response)
         MockClient.return_value.aclose = AsyncMock()
 
         client = AsyncWristbandApiClient(config)
-        with pytest.raises(httpx.HTTPStatusError):
+        with pytest.raises(httpx2.HTTPStatusError):
             await client.get_m2m_token()
 
 
@@ -256,7 +256,7 @@ async def test_async_client_posts_to_correct_path(config: WristbandM2MAuthConfig
     mock_response.json.return_value = {"access_token": "my-token", "expires_in": 3600}
     mock_response.raise_for_status = MagicMock()
 
-    with patch("wristband.m2m_auth.wristband_api_client.httpx.AsyncClient") as MockClient:
+    with patch("wristband.m2m_auth.wristband_api_client.httpx2.AsyncClient") as MockClient:
         MockClient.return_value.post = AsyncMock(return_value=mock_response)
         MockClient.return_value.aclose = AsyncMock()
 
@@ -275,7 +275,7 @@ async def test_async_client_posts_to_correct_path(config: WristbandM2MAuthConfig
 
 @pytest.mark.asyncio
 async def test_async_client_close(config: WristbandM2MAuthConfig) -> None:
-    with patch("wristband.m2m_auth.wristband_api_client.httpx.AsyncClient") as MockClient:
+    with patch("wristband.m2m_auth.wristband_api_client.httpx2.AsyncClient") as MockClient:
         MockClient.return_value.aclose = AsyncMock()
 
         client = AsyncWristbandApiClient(config)
@@ -290,7 +290,7 @@ async def test_async_client_context_manager(config: WristbandM2MAuthConfig) -> N
     mock_response.json.return_value = {"access_token": "my-token", "expires_in": 3600}
     mock_response.raise_for_status = MagicMock()
 
-    with patch("wristband.m2m_auth.wristband_api_client.httpx.AsyncClient") as MockClient:
+    with patch("wristband.m2m_auth.wristband_api_client.httpx2.AsyncClient") as MockClient:
         MockClient.return_value.post = AsyncMock(return_value=mock_response)
         MockClient.return_value.aclose = AsyncMock()
 

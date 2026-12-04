@@ -10,7 +10,8 @@
   <p align="center">
     <b>
       <a href="https://wristband.dev">Website</a> •
-      <a href="https://docs.wristband.dev/">Documentation</a>
+      <a href="https://docs.wristband.dev/">Documentation</a> •
+      <a href="https://docs.wristband.dev/llms.txt">LLMs.txt</a>
     </b>
   </p>
 </div>
@@ -62,7 +63,7 @@ You can learn more about how authentication works in Wristband in our documentat
 
 Before installing, ensure you have:
 
-- [Python](https://www.python.org/) >= 3.10
+- [Python](https://www.python.org/) >= 3.11
 
 <br/>
 
@@ -198,12 +199,12 @@ Call `get_token()` before any authenticated downstream request and pass the resu
 #### Synchronous
 
 ```python
-import httpx
+import httpx2
 
 def call_protected_api():
     token = wristband_m2m_auth.get_token()
 
-    response = httpx.get(
+    response = httpx2.get(
         "https://your-api.example.com/protected",
         headers={"Authorization": f"Bearer {token}"},
     )
@@ -218,12 +219,12 @@ def call_protected_api():
 #### Asynchronous
 
 ```python
-import httpx
+import httpx2
 
 async def call_protected_api():
     token = await wristband_m2m_auth.get_token()
 
-    async with httpx.AsyncClient() as client:
+    async with httpx2.AsyncClient() as client:
         response = await client.get(
             "https://your-api.example.com/protected",
             headers={"Authorization": f"Bearer {token}"},
@@ -286,7 +287,7 @@ The sync client runs background refresh on a daemon thread. It will not block pr
 
 #### `get_token()` / `await get_token()`
 
-Returns a valid access token, fetching a new one if the cache is empty or expired. Retries up to 3 times on 5xx errors with 100ms between attempts. Fails immediately on 4xx errors.
+Returns a valid access token, fetching a new one if the cache is empty or expired. Makes up to 3 attempts. 5xx errors and network errors (e.g. connection failures and timeouts) are retried. It waits 100ms before the second attempt and 200ms before the third. 4xx errors fail immediately.
 
 ```python
 token = client.get_token()          # sync
