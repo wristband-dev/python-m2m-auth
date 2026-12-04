@@ -4,6 +4,7 @@ Wristband provides enterprise-ready auth that is secure by default, truly multi-
 
 - Website: [Wristband Website](https://wristband.dev)
 - Documentation: [Wristband Docs](https://docs.wristband.dev/)
+- LLMs.txt: [Wristband LLMs.txt](https://docs.wristband.dev/llms.txt)
 
 For detailed setup instructions and usage guidelines, visit the project's GitHub repository.
 
@@ -12,7 +13,7 @@ For detailed setup instructions and usage guidelines, visit the project's GitHub
 
 ## Details
 
-This SDK enables Wristband machine-to-machine (M2M) OAuth2 clients to securely retrieve, cache, and refresh access tokens in Python applications. It is supported for Python 3.10+ and provides both synchronous and asynchronous clients to fit any framework (Django, FastAPI, etc.). Key functionalities encompass the following:
+This SDK enables Wristband machine-to-machine (M2M) OAuth2 clients to securely retrieve, cache, and refresh access tokens in Python applications. It is supported for Python 3.11+ and provides both synchronous and asynchronous clients to fit any framework (Django, FastAPI, etc.). Key functionalities encompass the following:
 
 - Fetching an access token from Wristband using the OAuth2 client credentials grant.
 - Caching the access token in memory for the duration of its validity.
