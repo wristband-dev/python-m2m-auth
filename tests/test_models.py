@@ -2,7 +2,7 @@
 
 import pytest
 
-from wristband.m2m_auth.models import TokenResponse, WristbandM2MAuthConfig
+from wristband.python_m2m_auth.models import TokenResponse, WristbandM2MAuthConfig
 
 # ---------------------------------------------------------------------------
 # WristbandM2MAuthConfig - valid construction

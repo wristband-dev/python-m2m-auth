@@ -113,7 +113,7 @@ Then, instantiate the client once at module level so it is shared across request
 
 ```python
 import os
-from wristband.m2m_auth import WristbandM2MAuthClient, WristbandM2MAuthConfig
+from wristband.python_m2m_auth import WristbandM2MAuthClient, WristbandM2MAuthConfig
 
 wristband_m2m_auth = WristbandM2MAuthClient(
     WristbandM2MAuthConfig(
@@ -128,7 +128,7 @@ wristband_m2m_auth = WristbandM2MAuthClient(
 
 ```python
 import os
-from wristband.m2m_auth import AsyncWristbandM2MAuthClient, WristbandM2MAuthConfig
+from wristband.python_m2m_auth import AsyncWristbandM2MAuthClient, WristbandM2MAuthConfig
 
 wristband_m2m_auth = AsyncWristbandM2MAuthClient(
     WristbandM2MAuthConfig(
